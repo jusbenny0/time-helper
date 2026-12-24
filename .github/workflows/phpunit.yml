@@ -3,7 +3,7 @@ name: Run PHPUnit Tests on Multiple PHP Versions
 on:
   push:
     branches:
-      - main
+      - "ci/**"
   pull_request:
     branches:
       - main
