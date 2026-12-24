@@ -46,6 +46,20 @@ class BoundaryTest extends TestCase
         $this->assertSame(strtotime('2026-02-01 10:20:00'), TimeHelper::toTimestamp('2026.02 10:20'));
     }
 
+    public function testDayFirstSlashDateIsNotReadAsMonthFirst()
+    {
+        $this->assertSame(strtotime('2024-12-25'), TimeHelper::toTimestamp('25/12/2024'));
+        $this->assertSame(strtotime('2024-01-13 10:30:00'), TimeHelper::toTimestamp('13/01/2024 10:30'));
+        $this->assertSame(strtotime('2024-12-31 23:00:00'), TimeHelper::toTimestamp('31/12/2024 23点'));
+        // m.d.y 同样不应被 d.m.Y 抢先匹配
+        $this->assertSame(strtotime('2024-12-25 10:30:00'), TimeHelper::toTimestamp('12.25.24 10:30'));
+        // 日和月都不大于 12 时仍按 m/d/Y 解析
+        $this->assertSame(strtotime('2024-03-04'), TimeHelper::toTimestamp('03/04/2024'));
+        $this->assertSame(strtotime('2024-03-04 08:00:00'), TimeHelper::toTimestamp('03/04/2024 8点'));
+        // 没有完全符合的格式时保留原有的进位结果
+        $this->assertSame(strtotime('2026-03-02'), TimeHelper::toTimestamp('2026年2月30日'));
+    }
+
     public function testEpochAndTimezoneStringTimestamp()
     {
         $this->assertTrue(TimeHelper::isTimestamp(0));
