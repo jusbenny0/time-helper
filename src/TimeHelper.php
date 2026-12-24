@@ -100,16 +100,28 @@ class TimeHelper
                             }
                         }
                     }
+                    $overflow_timestamp = null;
                     foreach (self::$date_formats as $date_format) {
                         //获取日期的格式
                         if (date_create_from_format($date_format, $date) !== false) {
+                            // 月或日超出范围时 PHP 会自动进位并给出警告，例如用 m/d/Y 解析 25/12/2024
+                            $errors = date_get_last_errors();
+                            $is_overflow = $errors !== false && $errors['warning_count'] > 0;
                             $datetime_format = ($time_format_str) ? "$date_format $time_format_str" : $date_format;
                             //获取日期时间对象；末尾的 | 让格式中没有的字段(如 Y年m月 的日)取 1 或 0，而不是当前时间
                             $datetime_obj = date_create_from_format($datetime_format . '|', $datetime);
                             if ($datetime_obj !== false) {
-                                return strtotime($datetime_obj->format('Y-m-d' . ($time_format_str ? ' H:i:s' : '')));
+                                $timestamp = strtotime($datetime_obj->format('Y-m-d' . ($time_format_str ? ' H:i:s' : '')));
+                                if (!$is_overflow) {
+                                    return $timestamp;
+                                }
+                                // 优先使用无需进位的格式，都不符合时才保留第一个进位结果
+                                $overflow_timestamp = $overflow_timestamp ?? $timestamp;
                             }
                         }
+                    }
+                    if ($overflow_timestamp !== null) {
+                        return $overflow_timestamp;
                     }
                 }
 
